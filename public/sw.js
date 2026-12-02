@@ -1,5 +1,5 @@
 // Service worker: shows push notifications and keeps the app shell available offline.
-const CACHE = 'care-v27';
+const CACHE = 'care-v82';
 const SHELL = ['/', '/app.js', '/styles.css', '/medinfo.js', '/help', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-180.png'];
 
 self.addEventListener('install', (event) => {
@@ -37,6 +37,9 @@ self.addEventListener('push', (event) => {
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
     data: { url: msg.url || '/' },
+    // SOS: stays on screen until tapped, and sounds every time.
+    requireInteraction: !!msg.urgent,
+    renotify: !!msg.urgent,
   }));
 });
 

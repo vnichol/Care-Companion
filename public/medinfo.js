@@ -99,6 +99,22 @@ const GUIDE = [
   [['olaparib', 'lynparza'], 'A targeted cancer pill that stops cancer cells from repairing their DNA, used for some ovarian, breast, prostate and pancreatic cancers.'],
 ];
 
+// Other names for medicines, used only for searching (scientific name, brand names, short forms).
+const SEARCH_NAMES = [
+  ['lenalidomide', 'revlimid'], ['pomalidomide', 'pomalyst'], ['thalidomide', 'thalomid'],
+  ['bortezomib', 'velcade'], ['carfilzomib', 'kyprolis'], ['ixazomib', 'ninlaro'], ['selinexor', 'xpovio'],
+  ['daratumumab', 'darzalex', 'dara'], ['isatuximab', 'sarclisa'], ['elotuzumab', 'empliciti'],
+  ['melphalan', 'alkeran'], ['cyclophosphamide', 'cytoxan', 'procytox'],
+  ['zoledronic acid', 'zometa', 'aclasta'], ['denosumab', 'xgeva', 'prolia'], ['pamidronate', 'aredia'],
+  ['aspirin', 'asa', 'acetylsalicylic acid'], ['calcium carbonate', 'calcium', 'tums', 'caltrate'],
+  ['ceftazidime', 'fortaz'], ['piperacillin', 'tazobactam', 'pip tazo', 'pipazo', 'zosyn', 'tazocin'],
+  ['cyclobenzaprine', 'flexeril'], ['zinc oxide', 'zincofax', 'zinc'], ['anusol', 'hemorrhoid'],
+  ['cetirizine', 'reactine', 'zyrtec'], ['hydromorphone', 'hydromorph contin', 'dilaudid'],
+  ['polyethylene glycol', 'peg', 'peg 3350', 'restoralax', 'miralax', 'lax a day'],
+  ['senna', 'sennosides', 'senokot'], ['lansoprazole', 'prevacid'],
+  ['sulfamethoxazole', 'trimethoprim', 'septra', 'bactrim', 'cotrimoxazole'],
+];
+
 const words = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
 
 export function editDistance(a, b) {
@@ -144,4 +160,15 @@ export function lookupMedInfo(name) {
     }
   }
   return best;
+}
+
+// Every name a medicine is known by (brand, scientific, short forms), for search.
+// "Tylenol (premed)" gives acetaminophen, paracetamol…; "RestoraLAX (PEG 3350)" gives polyethylene glycol, miralax…
+export function medSearchNames(name) {
+  const nameWords = words(name);
+  const out = new Set();
+  for (const names of [...GUIDE.map(([n]) => n), ...SEARCH_NAMES]) {
+    if (names.some((alias) => score(nameWords, alias) > 0)) names.forEach((n) => out.add(n));
+  }
+  return [...out];
 }

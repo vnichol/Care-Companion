@@ -58,6 +58,12 @@
       .card { break-inside: avoid; }
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
+    .shot { margin: 14px auto 22px; max-width: 280px; text-align: center; }
+    .shot img { display: block; width: 100%; height: auto; border-radius: 22px; border: 1px solid var(--line, #ddd); box-shadow: 0 6px 20px rgba(0, 0, 0, .12); background: #fff; }
+    .shot figcaption { margin-top: 8px; font-size: 14px; color: var(--muted, #666); line-height: 1.4; }
+    .shots { display: flex; flex-wrap: wrap; gap: 0 16px; justify-content: center; }
+    .shots .shot { flex: 1 1 220px; max-width: 280px; margin-left: 0; margin-right: 0; }
+    .pic-note { font-size: 14px; color: var(--muted, #666); }
   </style>
 </head>
 <body>
@@ -76,6 +82,8 @@
       <li><a href="#pain">Pain</a></li>
       <li><a href="#symptom">Symptoms (with a timer)</a></li>
       <li><a href="#temp">Temperature and fever</a></li>
+      <li><a href="#vitals">Blood pressure and heart rate</a></li>
+      <li><a href="#weight">Weight</a></li>
       <li><a href="#bowels">Bowels</a></li>
       <li><a href="#water">Water and exercise</a></li>
       <li><a href="#checkin">Daily check-in</a></li>
@@ -117,30 +125,38 @@
         <li><b class="ui">Caregiver alerts</b>: when a dose isn't checked off within 30 minutes, and right away when a fever, warning sign, or blood in the stool is logged. Turn this on for caregivers' phones.</li>
         <li><b class="ui">Pain check-ins</b>: a reminder to rate pain at the times set in Settings.</li>
       </ul>
+  <p class="pic-note">The pictures show an example with made-up information. Your screens will have your own medicines.</p>
     </li>
   </ol>
   <p>Doses in the same blister pack slot (for example Breakfast) come as one notification.</p>
 
   <h2 id="today">The Today screen</h2>
   <p>Today shows large buttons (tiles) for the things you log most, followed by today's doses and upcoming appointments.</p>
+  <figure class="shot"><img src="/help-img/today.jpg" alt="The Today screen with the check-in button and tiles for pain, medicine, temperature, blood pressure, weight, bowels and water" width="546" height="1181" loading="lazy"><figcaption>The Today screen. The big button at the top is the daily check-in; tap any tile to log.</figcaption></figure>
+  <p>Today's doses are split into colour-coded groups: 🌅 <b class="ui">Morning</b> (yellow), ☀️ <b class="ui">Lunch</b> (green), 🍽️ <b class="ui">Supper</b> (orange) and 🌙 <b class="ui">Bedtime</b> (purple). Each group shows how many of its doses are taken, and <b class="ui">✓ All taken</b> once they're done. Blister packs go in the group for their slot; other medicines go by their time.</p>
+  <p><b>💉 Chemo day.</b> When an appointment's title has "chemo" or "treatment" in it (for example "Chemo appointment"), that day gets a pink <b class="ui">Chemo day</b> group at the top of the doses. It shows the appointment time, then two parts: <b>🏠 You give these (premeds)</b> in a deeper purple band, which are your job, and <b>🏥 The clinic gives these</b> below it (tap <b class="ui">Given</b> to record when they were given). To time a premed from the appointment, open it in Meds, tap Edit and tick <b class="ui">Before chemo appointments</b>, then pick how long before (1 hour, for example). A 12:30 appointment then means an 11:30 reminder, and if the appointment moves, the premed moves with it. Clinic drugs like Velcade have a <b class="ui">Given</b> button to record when they're given. Any medicine can be set to Before chemo. If the same medicine is also used at other times, such as Tylenol for a fever, also tick <b class="ui">Can also be taken as needed</b> on it.</p>
+  <figure class="shot"><img src="/help-img/chemo-day.jpg" alt="The Chemo day group: the appointment time, the premeds in a purple band, and the clinic drugs below" width="546" height="1181" loading="lazy"><figcaption>On a chemo day: premeds you give (purple), then what the clinic gives.</figcaption></figure>
+  <p>To see what someone else just logged on their phone, pull the screen down from the top and let go. Care also updates by itself whenever you open it.</p>
   <ul>
     <li><b class="ui">Log today's symptoms</b> (at the very top, in colour until it's done): the daily check-in.</li>
     <li><b class="ui">Symptom</b> (wide): start a timer for a symptom.</li>
-    <li><b class="ui">Pain</b>, <b class="ui">Medicine</b>, <b class="ui">Temperature</b>, <b class="ui">Bowels</b>, <b class="ui">Water</b>, <b class="ui">Exercise</b>.</li>
+    <li><b class="ui">Pain</b>, <b class="ui">Medicine</b>, <b class="ui">Temperature</b>, <b class="ui">BP &amp; heart rate</b>, <b class="ui">Weight</b>, <b class="ui">Bowels</b>, <b class="ui">Water</b>, <b class="ui">Exercise</b>.</li>
   </ul>
   <p>Use the <b class="ui">‹</b> and <b class="ui">›</b> arrows at the top to look at other days. On a past day, use <b class="ui">+ Log a dose on this day</b> to fill in something you forgot.</p>
   <p>A tile turns red when something needs attention, such as a recent fever or three days without a bowel movement.</p>
 
   <h2 id="doses">Checking off doses</h2>
   <p>Scheduled doses are listed in time order. Tap <b class="ui">Taken</b> when a dose is done, or <b class="ui">Skip</b> if it was skipped on purpose. The bar at the top shows how many of today's doses are done.</p>
+  <figure class="shot"><img src="/help-img/doses-bp.jpg" alt="Supper doses with Skip and Taken buttons, an open blood pressure badge, and blister packs" width="546" height="1181" loading="lazy"><figcaption>Tap Taken or Skip. A blister pack is checked off in one tap. The small badge (here “BP 128/78 ✓”) opens with a tap.</figcaption></figure>
   <p>Blister packs show as one row per slot (Breakfast, Lunch, Supper, Bedtime), so one tap on <b class="ui">Taken</b> checks off the whole pocket. Tap the row to see the medicines in it. <b class="ui">Undo</b> reverses a check-off.</p>
   <p><b class="ui">Got the time wrong?</b> Tap <b class="ui">Change</b> under a taken dose to fix the time it was taken, or the number of pills. On a blister pack, <b class="ui">Change</b> moves the whole pack to the new time. Use the <b class="ui">‹</b> arrow at the top of Today to fix a dose from an earlier day.</p>
   <p>Tap the <b class="ui">ⓘ</b> next to a medicine's name for a plain-language explanation of what it's for and what to watch for.</p>
 
   <h2 id="log">Logging a medicine</h2>
-  <p>Use the <b class="ui">Medicine</b> tile for as-needed doses (such as breakthrough hydromorphone) or an extra dose.</p>
+  <p>Use the <b class="ui">Medicine</b> tile (it says <b class="ui">As needed</b>) for as-needed doses (such as breakthrough hydromorphone) or an extra dose.</p>
+  <figure class="shot"><img src="/help-img/log-dose.jpg" alt="The Log a dose screen with a search box and the As needed group" width="546" height="1181" loading="lazy"><figcaption>Tap As needed on Today, pick the medicine, check the time and amount, then Log dose.</figcaption></figure>
   <ol>
-    <li>Tap <b class="ui">Medicine</b> and pick the medicine from the list. It's in coloured groups (as needed, on a schedule, given at the clinic), A to Z within each.</li>
+    <li>Tap <b class="ui">Medicine</b> and pick the medicine from the list. It's in coloured groups (as needed, on a schedule, given at the clinic), A to Z within each. Or type in the <b class="ui">Search</b> box at the top: the name on the label, the scientific name or a common short name all work, for example "PEG" or "polyethylene glycol" for RestoraLAX, or "acetaminophen" for Tylenol.</li>
     <li>Set how many pills or how much was taken.</li>
     <li>If it was taken earlier, for example during the night, change the time.</li>
     <li>Tap <b class="ui">Save</b>.</li>
@@ -154,14 +170,15 @@
 
   <h2 id="symptom">Symptoms (with a timer)</h2>
   <p>Use this for things like a back spasm, nausea, dizziness or a headache.</p>
+  <figure class="shot"><img src="/help-img/symptom.jpg" alt="The Symptom screen with symptom names, Minor or Major, and a timer" width="546" height="1181" loading="lazy"><figcaption>Pick what it is and how bad, then Log it, or start a timer.</figcaption></figure>
   <ol>
-    <li>Tap the <b class="ui">Symptom</b> tile, pick what it is (or type something else), and choose <b class="ui">Minor</b> or <b class="ui">Major</b>.</li>
-    <li>Optional: where it is, a note, and when it started.</li>
-    <li>Choose how to save it:
+    <li>Tap the <b class="ui">Symptom</b> tile, pick what it is, and choose <b class="ui">Minor</b> or <b class="ui">Major</b>. If it isn't listed, tap <b class="ui">Other…</b> and type just its name (a word or two).</li>
+    <li>Optional: type in the <b class="ui">Note</b> box, such as the times it happened or what helped.</li>
+    <li>Tap <b class="ui">Log it</b>. That's all most of the time.</li>
+    <li>Optional, further down: <b class="ui">Where and when it started</b>, and timing:
       <ul>
-        <li><b class="ui">Start timer</b> while it's happening. The tile shows a running clock; tap <b class="ui">Stop</b> when it ends.</li>
+        <li><b class="ui">Start a timer</b> while it's happening. The tile shows a running clock; tap <b class="ui">Stop</b> when it ends.</li>
         <li>Tap a length (1 min, 5 min, …) if it's already over.</li>
-        <li><b class="ui">Just log it (no time)</b> if you don't know how long it lasted.</li>
       </ul>
     </li>
   </ol>
@@ -169,6 +186,14 @@
   <h2 id="temp">Temperature and fever</h2>
   <p>Tap <b class="ui">Temperature</b> and enter the reading in °C. If it's at or above the fever level (38.0 °C unless you changed it in Settings), Care shows a red <b class="ui">Call the care team now</b> screen with call buttons and alerts caregivers' phones.</p>
   <div class="card urgent"><strong>A fever during myeloma treatment can be serious.</strong> Call the number the team gave you right away; don't wait to see if it goes down.</div>
+
+  <h2 id="vitals">Blood pressure and heart rate</h2>
+  <p>Tap <b class="ui">BP &amp; heart rate</b> and fill in whatever you measured: blood pressure (top number / bottom number, like 120 / 80), heart rate, and the oxygen level if you have a finger clip. You can leave any of them blank.</p>
+  <p>If a reading is well outside the usual range (blood pressure 180 / 120 or higher or a top number under 90, heart rate over 120 or under 50, or oxygen under 92%), Care asks you to rest 5 minutes and measure again, and to call the care team if it's still like that. The report shows the readings in a table, with those ones in red, and the visit summary lists them. Your care team may give you different numbers to watch for; theirs come first.</p>
+
+  <h2 id="weight">Weight</h2>
+  <p>Tap <b class="ui">Weight</b>, type the number and tap <b class="ui">Save</b>. Use the <b class="ui">kg</b> / <b class="ui">lb</b> switch to pick the unit; each phone remembers its choice. Weighing at the same time of day (for example in the morning before breakfast) makes the trend more reliable.</p>
+  <p>The tile shows the latest weight and how much it changed over about a week. The report has a weight chart, and the visit summary shows the change since the last visit and over the last 3 months. A loss of 5% or more is shown in red, because unplanned weight loss is something the care team wants to know about.</p>
 
   <h2 id="bowels">Bowels</h2>
   <p>Tap <b class="ui">Bowels</b> to record a bowel movement. Optionally pick what it was like on the 7-type scale (1 hard lumps, 4 smooth, 7 watery), the amount, and whether there was straining or pain. <b class="ui">Save</b> alone is enough.</p>
@@ -182,17 +207,45 @@
   <p><b class="ui">Exercise</b>: add minutes of walking or other activity. Short walks count. The daily goal is set in Settings.</p>
 
   <h2 id="checkin">Daily check-in</h2>
-  <p>Once a day, tap <b class="ui">Log today's symptoms</b> at the top of Today and answer a few quick questions: tiredness, numbness or tingling, nausea, shortness of breath, bowels, sleep, appetite, mood, and where it hurts. Symptoms go from None to Very bad; sleep, appetite and mood go from Very good to Very poor. It takes under a minute, and doctors find the pattern over time useful.</p>
-  <p>At the bottom are warning signs to watch for. Ticking any of them shows the call screen and alerts caregivers. You can tap the tile again to update today's answers.</p>
+  <p>Up to three times a day (<b>morning</b>, <b>afternoon</b> and <b>evening</b>), tap the button at the top of Today (for example <b class="ui">Log this evening's symptoms</b>) and answer a few quick questions, grouped so related ones sit together: <b>energy, heart and breathing</b> (tiredness, dizzy or lightheaded, short of breath), <b>stomach and bowels</b> (nausea, appetite, bowels), <b>nerves and pain</b> (numbness or tingling, where it hurts), and <b>sleep and mood</b>. Symptoms go from None to Very bad; sleep, appetite and mood go from Very good to Very poor. It takes under a minute, and doctors find the pattern over time useful.</p>
+  <p><b>Sleep.</b> The morning check-in starts with <b>Last night's sleep</b>: tap 0 (terrible) to 10 (great). Report shows it in the symptom summary and as a <b class="ui">Sleep per night</b> chart, with nights of 4 or less in red, so it's easy to see whether poor sleep lines up with tiredness, pain or treatment days.</p>
+  <p><b>Why three?</b> Energy and symptoms can change a lot through the day: someone may feel great in the morning and be drained by evening. The tile shows 🌅 Morning, ☀️ Afternoon and 🌙 Evening, with a ✓ for each one done. A later check-in starts from the earlier answers, so you only change what's different. Missed one? Open the check-in and tap the earlier part of the day at the top. One a day is still fine; the others are optional.</p>
+  <p>In <b class="ui">Report</b>, a single day shows how each symptom changed (for example "Tiredness: None morning → Mild afternoon → Severe evening"), and the symptom grid has a column for each part of the day. Over a week or longer, a <b>Through the day</b> line points out symptoms that are usually worse later (or earlier) in the day. Day counts still count each day once.</p>
+  <figure class="shot"><img src="/help-img/checkin.jpg" alt="The daily check-in grouped into energy, heart and breathing, stomach and bowels, and nerves and pain" width="546" height="1181" loading="lazy"><figcaption>The daily check-in, in groups. Tap one answer per line.</figcaption></figure>
+  <p>At the bottom are warning signs to watch for. Ticking any of them shows the call screen and alerts caregivers. You can tap the tile again to change this part of the day's answers. The changed answers replace the earlier ones, so the report always shows the latest. Warning signs already reported stay on the record.</p>
 
   <h2 id="meds">Meds tab</h2>
-  <p>The Meds tab lists every medicine, grouped as blister pack, other scheduled, as needed, given at the clinic, and on hold, A to Z within each group.</p>
+  <p><b>Spelling check.</b> When you add a medicine or change its name, Care checks the name against two public drug lists: the US National Library of Medicine's RxNorm and Health Canada's Drug Product Database. If it isn't found, Care suggests the right spelling (for example "Century Izine" → <b>Cetirizine</b>). Tap the suggestion, or <b class="ui">Keep as typed and save</b>. Only the medicine's name is sent for the check, nothing about the person.</p>
+  <p><b>Changing a dose.</b> When the care team changes a dose (for example 15 mg every second day → 10 mg every day), open the medicine (tap its name or <b class="ui">i</b>) and tap <b class="ui">Change the dose from a date</b>. Enter the new dose, how often, the instructions and the <b>first day of the new dose</b>. Care ends the old dose the day before and keeps every dose already checked off with it, so the report still shows exactly what was taken, and the new dose starts on its first day with the same times, cycle and rules. Don't just edit the dose in <b class="ui">Edit</b>: that would make the old doses look like the new one.</p>
+  <p><b>Deleting a medicine never deletes its logged doses.</b> When a medicine is no longer used (for example after switching from hydromorphone to oxycodone), open it, tap <b class="ui">Edit</b> and then <b class="ui">Delete medication</b>. It disappears from the Meds lists, but its doses stay in the day-by-day history and the report, where it's listed under "Deleted (history only)". Deleted medicines are kept in a closed <b class="ui">Deleted medicines</b> section at the bottom of <b class="ui">Add &amp; change</b>: tap one and Save to put it back. A medicine with no logged doses (for example one added by mistake) is deleted completely.</p>
+  <p><b>How to take each medicine:</b> open a medicine, tap Edit, and under <b class="ui">How to take it</b> tap what's on the label: with food, empty stomach, before breakfast, apart from calcium and dairy, swallow whole, extra water, no grapefruit, and so on. For many common medicines Care suggests the usual rules (<b class="ui">Add these</b>); check them with the pharmacist. The rules show as small labels under each dose on Today, and <b class="ui">Meds → How to take</b> lists them all in one place, ready to print for the fridge. If two medicines that shouldn't be taken together are scheduled close together (for example ciprofloxacin and calcium), that page warns you at the top.</p>
+  <p><b>Blood pressure medicines:</b> open the medicine, tap Edit, open <b class="ui">Blood pressure check</b> and enter the number the care team gave (for example, hold if the top number is under 100). Each dose then has a small badge: <b>🩺 Check BP first</b>, <b>🩺 BP 128/80 ✓</b> once a reading is logged, <b>⚠️ BP … low</b> if it's under the number, or a red <b>⛔ Hold today</b>. Tap the badge for the details and a <b class="ui">Log BP</b> button. If the top number is under that number and there's dizziness or lightheadedness the same day (from the daily check-in, a logged Dizziness symptom, or answering Yes after a low reading), Care shows <b>⛔ Hold</b> on the dose, asks you to call the care team, and alerts caregivers.</p>
+  <p><b>Blister packs:</b> every medicine in a pack should have the same time. If you pick a pack and the time doesn't match the others in it, Care says so and offers a button to use the pack's time. When you tap <b class="ui">Taken</b> on a pack, every medicine in it is recorded as taken at that moment.</p>
+  <p><b>Scheduled and as needed?</b> One medicine can be both. In Meds, tap Edit and tick <b class="ui">Can also be taken as needed (extra doses)</b>. It keeps its schedule (or premed time) and also shows under <b>As needed</b> when you tap the As needed tile, marked <b>⚡ Extra dose</b>. Set <b class="ui">Least hours between doses</b> and <b class="ui">Most doses a day</b> to get a heads-up when logging: they count every dose that day, scheduled and extra together (important for Tylenol). No need for a second copy of the medicine.</p>
+  <figure class="shot"><img src="/help-img/med-form.jpg" alt="The Edit medication form with Before chemo appointments and Can also be taken as needed ticked, and the limits" width="546" height="1181" loading="lazy"><figcaption>A premed that can also be taken as needed, with its limits.</figcaption></figure>
+  <p><b>Same medicine twice?</b> If a drug is both a regular dose (for example in the blister pack) and an as-needed or breakthrough dose, the <b class="ui">Medicine → Log</b> list labels them: the as-needed one is outlined and marked <b>⚡ Breakthrough · as needed</b>. Premeds (medicines with "premed" in the name, or "before chemo" or "before treatment" in the instructions) have their own pink group, <b>Before chemo (premeds)</b>, so they aren't mixed up with as-needed medicines, and the regular one says which pack it's in. If you pick the regular one, Care warns you and offers a button to switch to the breakthrough one. Writing "breakthrough" in a medicine's name, instructions or notes makes it show as Breakthrough.</p>
+  <p><b>Breaks and treatment cycles.</b> Open a medicine under <b class="ui">Add &amp; change</b> and tap <b class="ui">Treatment cycle and breaks</b>:</p>
+  <ul>
+    <li><b class="ui">Repeating break</b>: for medicines taken in cycles, such as 3 weeks on and 1 week off. Pick the pattern (or <b class="ui">Other…</b> for any number of days), then set <b class="ui">Day 1 of a cycle</b>. Care shows where today falls, for example "Today is day 12 of 28: taking it". A <b class="ui">Calendar preview</b> below shows the days on and off as you type, before you save.</li>
+    <li><b class="ui">One-time break</b>: the first and last day off, for a break the care team asks for. <b class="ui">Clear</b> removes it.</li>
+  </ul>
+  <p>Tap a medicine to see its calendar: green days are the days to take it, striped purple days marked <b>OFF</b> are breaks, and ✓ marks the days it was checked off. Use ‹ and › to see other months. Under the calendar it says which day of the cycle it is and when the next week off starts.</p>
+  <figure class="shot"><img src="/help-img/med-calendar.jpg" alt="A medicine calendar: green days to take it, striped OFF days, and ticks for doses taken" width="546" height="1181" loading="lazy"><figcaption>Green: take it. Striped OFF: break. ✓: taken.</figcaption></figure>
+  <p>If the schedule changes (the care team moves a cycle, or a few days were missed), tap the medicine on the Meds screen and then <b class="ui">Change cycle dates</b>. Fill in four things: <b class="ui">the first day of the new cycle</b>, <b class="ui">the day the week off starts</b>, <b class="ui">how many days off</b>, and whether it <b class="ui">repeats</b> after that or <b class="ui">stops</b> until you set up the next one. For example: first day Nov 16, week off starts Dec 2, 7 days off. Care shows the plan in words and on a calendar before you save. If the first day is later than today, there are no doses until then. Doses already checked off are never changed. In the edit form you can also type <b class="ui">Or: today is day…</b> instead of working out day 1.</p>
+  <figure class="shot"><img src="/help-img/cycle-dates.jpg" alt="The cycle dates screen with the first day, the week off, the days off and the plan in words" width="546" height="1181" loading="lazy"><figcaption>Change cycle dates: fill in 1 to 4, check the plan, then Save.</figcaption></figure>
+  <p>On break days there are no reminders, the doses don't count as missed in the report, and Today shows "⏸ On a break" with the day each medicine restarts. The days of the week and "every … days" still apply on the days it's taken.</p>
+
+  <p>The Meds tab has two parts at the top:</p>
+  <ul>
+    <li><b class="ui">Today's list</b>: a plain list of today's medicines, quick to show a nurse or doctor. Each one has its dose and times (with the scientific name under brand names), and a green tick with the time for doses taken today. As-needed medicines show their limits and how many were taken today. <b class="ui">Print</b> prints it.</li>
+    <li><b class="ui">Add &amp; change</b>: lists every medicine, grouped as blister pack, other scheduled, as needed, given at the clinic, and on hold, A to Z within each group.</li>
+  </ul>
   <ul>
     <li>Tap <b class="ui">Add a medication</b> or tap a medicine to change it.</li>
     <li>Fill in the name, dose and unit (mg, mL, puffs…), and the times. For a blister pack, choose the slot for each time.</li>
     <li>Choose the days: every day, certain weekdays, or every N days (for example lenalidomide every 2 days) from a start date. Add an end date if the course stops.</li>
     <li><b class="ui">As needed</b> medicines have no reminders; you can set the minimum hours between doses and a daily maximum.</li>
-    <li>Enter the number of pills on hand to get a <b class="ui">refill</b> warning when supply is low.</li>
+    <li>Enter the number of pills on hand to get a <b class="ui">refill</b> warning when supply is low. When the warning shows on Today, tap it after picking up the refill: enter how many came in (it's added to what's left), or count what's on hand. Tapping the refill notification opens the same screen.</li>
     <li>Status: <b class="ui">Active</b>, <b class="ui">Confirm</b> (check with the pharmacist), or <b class="ui">On hold</b> (no reminders).</li>
   </ul>
 
@@ -226,12 +279,31 @@
   <h2 id="notes">Notes</h2>
   <p>Pick how the patient is feeling today and write anything worth remembering: side effects, questions for the doctor, what helped. Notes are kept by day and are included in the report.</p>
 
+  <h2 id="sounds">Sounds</h2>
+  <p>Adding water makes a bubble sound that gets higher as you get closer to the daily goal, and a little tune plays when you reach it. Exercise makes a chime (and the same tune at its goal). Bowel movements get a silly sound, just for a laugh: a <b>plop</b> for small, a toot and a plop for medium, and for <b>large</b> a long rumbling one with a splash and a ta-da (try it with <b class="ui">Try 💩</b> in Settings). If blood or black stool is ticked, there's no funny sound. Pain, symptoms, temperature, blood pressure, weight, the daily check-in and notes make a soft click. Medicines never make a sound, and nothing plays for a fever or warning sign. Turn sounds on or off in <b class="ui">Settings → Sounds</b> (each phone separately). The phone's silent switch also turns them off.</p>
+
+  <h2 id="sos">SOS button</h2>
+  <p>A big red <b class="ui">🆘 Call …</b> button at the top of Today, for when the person being cared for needs help and isn't thinking clearly. One tap does two things: it starts a phone call to the person you chose, and it sends an alert to their phone. The alert <b>repeats every minute</b> until someone opens it and taps <b class="ui">I'm on it</b> (for up to an hour), so it's hard to miss even if the call isn't finished. The screen that opens says when the alert went and when someone answered, with buttons to call again, call 911, or cancel (“I'm OK now”).</p>
+  <p><b>Setting it up:</b></p>
+  <ol>
+    <li>On any phone: <b class="ui">Settings → SOS button</b>. Enter who to call and their number, and optionally the number of the person pressing it (for a <b class="ui">Call</b> button in the alert). Leave <b>Send location</b> on to include a map link, and allow location when asked. Tap <b class="ui">Save</b>.</li>
+    <li>On the phone of the person who may need help: tick <b class="ui">Show the SOS button on this phone</b>.</li>
+    <li>On the phone that should get the alert: turn on reminders, then tick <b class="ui">SOS alerts</b> under <b class="ui">Reminders on this device</b>. If no phone has it on, phones with Caregiver alerts get SOS alerts instead.</li>
+    <li>Tap <b class="ui">Practise</b> together once. No call is made; the alert says “Practice” and repeats up to 3 times.</li>
+  </ol>
+  <p><b>So you hear it:</b> on the phone that gets the alert, allow sounds for Care (iPhone Settings → Notifications → Care), and add Care to the allowed apps in each Focus (Settings → Focus → Do Not Disturb, Sleep… → Apps). A web app can't play a siren or get past the silent switch, so keep that phone's ringer on. The call itself works without internet; the alert needs a connection and is sent as soon as there is one.</p>
+
   <h2 id="report">Report for the doctor</h2>
+  <p><b>Printing on iPhone:</b> tap <b class="ui">Print or PDF</b>. Care makes a PDF of the report as it looks on screen, charts included, with every day opened. When it says <b>PDF ready</b>, tap <b class="ui">Print, save or send</b> and choose <b class="ui">Print</b>, <b class="ui">Save to Files</b>, Mail or Messages.</p>
   <p>The Report tab has two views:</p>
   <ul>
-    <li><b class="ui">Charts &amp; log</b>: pick a day, week or month, and all medicines or one. Shows medicine use (one bar per medicine), pain, water, exercise, temperature and symptoms as charts, then a day-by-day list of everything logged.</li>
+    <li><b class="ui">Charts &amp; log</b>: pick a day, week or month, and all medicines or one. Shows medicine use (one bar per medicine), pain, water, exercise, temperature and symptoms as charts, then a day-by-day list of everything logged. At the top is a <b class="ui">Symptom summary</b> in plain words: warning signs first, then each symptom with how many days it showed up and the worst day, pain, where it hurt, timed symptoms, bowels, sleep, appetite and mood. For a week or longer, an arrow shows whether a symptom is <b>↑ Worse</b> or <b>↓ Better</b> than the same length of time before. Tap any line to see each day and time it was logged (for example, every back spasm with how long it lasted); tap again to close it. The summary is included when you tap <b class="ui">Share</b>.</li>
     <li><b class="ui">Visit summary</b>: a one-page summary since the last appointment, with warning signs at the top, doses missed, as-needed use, pain, fevers, symptoms, bowels, and a <b class="ui">Questions to ask</b> list you can add to before the visit. Choose the period at the top.</li>
   </ul>
+  <div class="shots">
+  <figure class="shot"><img src="/help-img/report-summary.jpg" alt="The report with the percentage of doses taken and the symptom summary, one line opened to show each day" width="546" height="1181" loading="lazy"><figcaption>Charts &amp; log, with the symptom summary. Tap a line to see each day.</figcaption></figure>
+  <figure class="shot"><img src="/help-img/visit-summary.jpg" alt="The visit summary: fevers and warning signs, pain, symptom episodes and bowel movements" width="546" height="1181" loading="lazy"><figcaption>Visit summary: one page for the doctor.</figcaption></figure>
+  </div>
   <p>Tap <b class="ui">Share</b> to send it as text, or <b class="ui">Print or PDF</b> to print it or save a PDF to bring along.</p>
 
   <h2 id="settings">Settings</h2>
@@ -245,6 +317,7 @@
     <li><b class="ui">Time zone</b>: reminder times follow this. If you travel, Care offers to switch.</li>
     <li><b class="ui">Sign out on this device</b>. This doesn't delete anything.</li>
   </ul>
+  <figure class="shot"><img src="/help-img/settings.jpg" alt="Settings: day or night colours, sounds on or off, and reminders" width="546" height="1181" loading="lazy"><figcaption>Settings: colours, sounds and reminders, just for this phone.</figcaption></figure>
 
   <h2 id="urgent">When to call the care team</h2>
   <p>Settings → <b class="ui">When to call the care team</b> lists the signs to call about. In short, call right away for:</p>
@@ -264,6 +337,8 @@
   <p>Make sure Care was opened from the Home Screen icon, reminders are on in Settings, and notifications for Care are allowed in the iPhone's Settings → Notifications. Use <b class="ui">Send a test</b>. If it still doesn't work, tap <b class="ui">Turn off</b>, then turn reminders on again.</p>
   <h3>I made a mistake.</h3>
   <p>Most entries have a <b class="ui">Remove</b> or <b class="ui">✕</b> button. Remove it and log it again.</p>
+  <h3>What if there's no signal?</h3>
+  <p>Log as usual. If an entry can't reach the server, Care says so, keeps it on that phone with the time it happened, and shows <b>⏳ waiting to send</b> at the top of Today. It sends it by itself as soon as the connection is back (or tap <b class="ui">Try now</b>). It only appears in reports and on other phones once it has been sent. Don't delete Care or sign out while entries are waiting.</p>
   <h3>Something looks out of date.</h3>
   <p>Close Care completely and reopen it. It checks for new information and app updates each time it opens.</p>
   <h3>Is the information private?</h3>

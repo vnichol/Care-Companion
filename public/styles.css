@@ -257,7 +257,7 @@ input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent);
   display: flex; align-items: flex-end; justify-content: center; animation: fade .15s ease-out;
 }
 .sheet {
-  background: var(--card); width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto;
+  background: var(--card); width: 100%; max-width: 640px; max-height: 92%; overflow-y: auto;
   border-radius: 20px 20px 0 0; padding: 8px 16px calc(env(safe-area-inset-bottom) + 24px);
   animation: rise .22s ease-out; overscroll-behavior: contain;
 }
@@ -528,6 +528,9 @@ select {
 
 /* check-in */
 .checkin-q { display: flex; flex-direction: column; gap: 6px; }
+.checkin-group { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; border-top: 2px solid var(--line); }
+.checkin-group:first-of-type { border-top: 0; padding-top: 0; }
+.checkin-group-title { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .checkin .chip-toggle { min-width: 0; padding: 7px 11px; font-size: 14px; }
 .warn-box { border: 1px solid var(--danger) !important; border-radius: 12px; padding: 12px !important; }
 .warn-box legend { padding: 0 6px; color: var(--danger); }
@@ -543,9 +546,89 @@ select {
 .sx-grid { display: grid; gap: 2px; align-items: center; font-size: 12px; }
 .sx-label { font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; }
 .sx-cell { display: inline-flex; align-items: center; justify-content: center; height: 20px; border-radius: 4px; font-size: 10px; font-weight: 700; color: var(--ink); }
-.sx-none { background: transparent; border: 1px dashed var(--line); }
+.sx-none { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
 .sx-0 { background: var(--sx-0); } .sx-1 { background: var(--sx-1); } .sx-2 { background: var(--sx-2); }
 .sx-3 { background: var(--sx-3); color: #fff; } .sx-4 { background: var(--sx-4); color: #fff; }
+.bp-badge { margin-top: 6px; }
+.bp-badge summary { list-style: none; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.bp-badge summary::-webkit-details-marker { display: none; }
+.bp-chip { display: inline-block; padding: 4px 10px; border-radius: 99px; font-size: 13px; font-weight: 800; line-height: 1.3;
+  background: color-mix(in srgb, var(--series-7) 16%, var(--card)); color: color-mix(in srgb, var(--series-7) 75%, var(--ink)); }
+.bp-badge.ok .bp-chip { background: color-mix(in srgb, var(--ok) 16%, var(--card)); color: var(--ok); }
+.bp-badge.low .bp-chip { background: color-mix(in srgb, #e0a100 22%, var(--card)); color: color-mix(in srgb, #b07a00 80%, var(--ink)); }
+.bp-badge.hold .bp-chip { background: var(--danger); color: #fff; }
+.bp-more { color: var(--muted); font-size: 18px; font-weight: 700; transition: transform .15s; }
+.bp-badge[open] .bp-more { transform: rotate(90deg); }
+.bp-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; padding: 8px 10px; border-radius: 10px; font-size: 14px;
+  background: color-mix(in srgb, var(--series-7) 10%, var(--card)); color: var(--ink); }
+.bp-badge.hold .bp-detail { background: color-mix(in srgb, var(--danger) 12%, var(--card)); color: var(--danger); font-weight: 700; }
+.bp-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; padding: 6px 10px; border-radius: 10px;
+  background: color-mix(in srgb, var(--series-7) 12%, var(--card)); font-size: 14px; color: var(--ink); }
+.bp-note.hold { background: color-mix(in srgb, var(--danger) 14%, var(--card)); color: var(--danger); font-weight: 700; }
+.bp-pack { color: var(--ink); font-weight: 600; }
+.bp-pack.hold { color: var(--danger); font-weight: 800; }
+/* While a PDF is being made on iPhone: the paper version of the screen. */
+body.pdf-snap, body.pdf-snap .main { background: #fff; }
+/* Laid out at page width while the PDF is made, so it fits paper like a printout. */
+body.pdf-snap .main { width: 720px !important; max-width: none !important; margin: 0 !important; }
+body.pdf-snap .no-print, body.pdf-snap .chart-tip, body.pdf-snap .hint, body.pdf-snap .page-head, body.pdf-snap .tabbar,
+body.pdf-snap .pull, body.pdf-snap .sx-chev, body.pdf-snap .bp-more { display: none !important; }
+body.pdf-snap .print-only { display: block !important; }
+body.pdf-snap .print-title strong { display: block; font-size: 22px; }
+body.pdf-snap .print-title span { display: block; color: var(--muted); font-size: 14px; margin-bottom: 6px; }
+body.pdf-snap .day-details { display: block !important; }
+body.pdf-snap .card, body.pdf-snap .list { box-shadow: none !important; }
+.rule-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+.rule-chip { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12.5px; font-weight: 700; line-height: 1.5;
+  background: color-mix(in srgb, var(--series-1, #3a7bd5) 12%, var(--card)); color: var(--ink); }
+.rule-chips-edit { gap: 6px; }
+.rule-toggle { font-size: 14px; }
+.rule-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border-radius: 10px; font-size: 14px;
+  background: color-mix(in srgb, var(--series-1, #3a7bd5) 10%, var(--card)); }
+.rule-list { margin: 0; padding-left: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.rule-group h3 { margin: 0 0 2px; font-size: 18px; }
+.rule-group p { margin: 0 0 8px; font-size: 14px; }
+.rule-group ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.rule-clash { border: 2px solid var(--danger); }
+.rule-clash strong { color: var(--danger); }
+.rule-clash ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.outbox-card { display: flex; align-items: center; gap: 10px; border: 2px dashed color-mix(in srgb, #e0a100 70%, var(--line)); }
+.outbox-card > div { flex: 1; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.outbox-card span { color: var(--muted); font-size: 14px; }
+.pack-note { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-top: 6px; }
+.cycle-plan { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--sx-0); font-size: 16px; }
+.cycle-plan:empty { display: none; }
+.cycle-step { display: flex; align-items: center; gap: 10px; }
+.cycle-step input { width: 5em; text-align: center; font-size: 22px; font-weight: 700; }
+.cycle-step .icon-btn { font-size: 24px; width: 48px; height: 48px; border: 1px solid var(--line); border-radius: 12px; }
+.sx-lines { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; }
+.sx-line { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.sx-line:first-child { border-top: 0; }
+.sx-line.warn strong, .sx-line.warn span { color: var(--danger); }
+.sx-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+.sx-dot.sx-0 { border: 1px solid var(--line); }
+.sx-dot.blank { background: transparent; }
+.sx-what { flex: 1; display: flex; flex-direction: column; min-width: 0; font-size: 16px; }
+.sx-what span { color: var(--muted); font-size: 15px; }
+.sx-trend { flex: none; font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--sx-0); }
+.sx-trend.worse { color: var(--danger); }
+.sx-trend.better { color: var(--ok); }
+.sx-trend.same { color: var(--muted); }
+.sx-item { border-top: 1px solid var(--line); }
+.sx-item:first-child { border-top: 0; }
+.sx-item .sx-line { border-top: 0; cursor: pointer; list-style: none; }
+.sx-item summary::-webkit-details-marker { display: none; }
+.sx-item.warn strong, .sx-item.warn .sx-what span { color: var(--danger); }
+.sx-chev { flex: none; font-size: 24px; line-height: 1; color: var(--muted); transition: transform .15s; }
+.sx-item details[open] .sx-chev { transform: rotate(90deg); }
+.sx-times { list-style: none; margin: 0 0 10px 24px; padding: 4px 12px; border-left: 3px solid var(--line); display: flex; flex-direction: column; gap: 8px; font-size: 15px; }
+.sx-times li { display: flex; flex-direction: column; }
+.sx-when { font-weight: 700; font-size: 14px; color: var(--muted); }
+@media print { .sx-chev { display: none; } }
+.sx-summary { break-inside: avoid; page-break-inside: avoid; }
+.sx-grid.dense { gap: 1px; }
+.sx-grid.dense .sx-cell { border-radius: 2px; }
+.stack-seg { stroke: var(--card); stroke-width: 0.5; }
 .sx-day { text-align: center; color: var(--muted); font-size: 10px; }
 .sx-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted); }
 .sx-legend span { display: inline-flex; align-items: center; gap: 4px; }
@@ -640,6 +723,24 @@ select {
 .checkin-tile.todo:active { background: color-mix(in srgb, var(--accent) 85%, var(--ink)); }
 .checkin-cta { font-size: 21px; font-weight: 800; color: var(--accent-ink); }
 .checkin-tile.todo .tile-sub { color: var(--accent-ink); opacity: .9; }
+/* Morning · Afternoon · Evening, ticked when done */
+.checkin-parts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.checkin-part { font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--card); }
+.checkin-part.done { color: var(--ink); border-color: var(--accent); }
+.checkin-part.now:not(.done) { border-style: dashed; border-color: var(--accent); color: var(--ink); }
+.checkin-tile.todo .checkin-part { background: color-mix(in srgb, var(--accent-ink) 12%, var(--accent)); border-color: color-mix(in srgb, var(--accent-ink) 35%, transparent); color: var(--accent-ink); }
+.checkin-part-pick { margin-bottom: 4px; }
+/* Sleep 0–10: eleven small buttons in one row */
+.chips.score11 { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; }
+.chips.score11 .chip-toggle { padding: 9px 0; min-width: 0; text-align: center; font-weight: 700; }
+.score-ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.chart-svg .sleep-bar { fill: var(--accent); }
+.chart-svg .session-split { stroke: var(--card); stroke-width: 2; }
+.chart-svg .sleep-bar.low { fill: var(--danger); }
+.sleep-one { display: flex; align-items: baseline; gap: 12px; }
+.sleep-big { font-size: 34px; font-weight: 800; }
+.sleep-big.lv-0 { color: var(--accent); } .sleep-big.lv-2, .sleep-big.lv-3 { color: var(--danger); }
+.checkin-part-pick button:disabled { opacity: .4; }
 
 /* Log a dose: medicine picker, one colour per group */
 .med-group.prn { --grp: var(--series-1); }
@@ -667,3 +768,184 @@ details.med-group > summary { cursor: pointer; list-style-position: inside; }
 /* Day / night choice */
 .segmented.three { grid-template-columns: repeat(3, 1fr); }
 .segmented.three button { font-size: 15px; padding: 10px 0; }
+
+/* Symptom sheet: "Log it" is the main action; timing is optional, further down */
+.btn.big-log { min-height: 58px; font-size: 20px; }
+.timer-box { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; }
+.other-box { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); }
+.other-box[hidden] { display: none; }
+.med-search-wrap { position: sticky; top: 0; z-index: 2; background: var(--card); padding-bottom: 4px; }
+.med-search { width: 100%; font-size: 17px !important; }
+.med-pick[hidden], .med-group[hidden], .med-results[hidden] { display: none; }
+/* Search matches: one list, best first, each coloured by its group */
+.med-results { display: flex; flex-direction: column; gap: 4px; }
+.med-results .med-pick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; border-left: 5px solid var(--grp); }
+.med-results .med-pick.prn { --grp: var(--series-1); }
+.med-results .med-pick.premed { --grp: var(--series-5); }
+.med-results .med-pick.sched { --grp: var(--series-3); }
+.med-results .med-pick.clinic { --grp: var(--series-7); }
+.med-results .med-pick.pack { --grp: var(--series-4); }
+.pick-group { margin-left: auto; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+/* While searching, the sheet sits at the top so matches stay above the keyboard */
+.overlay.pin-top { align-items: stretch; }
+.overlay.pin-top .sheet { max-height: none; border-radius: 0; padding-top: calc(env(safe-area-inset-top) + 8px); }
+.med-group .med-group-title { top: 52px; }
+
+/* Meds: today's list, easy to read and to show a professional */
+.mt-title { display: flex; flex-direction: column; gap: 2px; margin: 4px 2px 0; }
+.mt-title strong { font-size: 20px; }
+.mt-title span { color: var(--muted); }
+.mt-card { padding: 4px 12px; overflow-x: auto; }
+.med-table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.35; }
+.med-table th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 8px 6px 6px; border-bottom: 2px solid var(--line); }
+.med-table td { vertical-align: top; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+.med-table tr:last-child td { border-bottom: 0; }
+.med-table td:first-child { width: 42%; }
+.mt-name strong { display: block; font-size: 17px; }
+.mt-sub { display: block; font-size: 14px; color: var(--muted); }
+.mt-time { display: block; }
+.mt-taken { display: block; color: var(--ok); font-weight: 600; font-size: 14px; margin-top: 2px; }
+.mt-none { display: block; color: var(--muted); font-size: 14px; }
+@media print {
+  .mt-card { padding: 0; border: 0; }
+  .med-table { font-size: 10.5pt; }
+  .med-table tr { break-inside: avoid; }
+}
+
+/* Refill: the warning card on Today opens the refill screen */
+button.refill-card { display: block; width: 100%; text-align: left; font: inherit; cursor: pointer; }
+button.refill-card:active { filter: brightness(.96); }
+.refill-cta { display: block; margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--warn); }
+.refill-now { font-size: 18px; font-weight: 700; margin: 0; }
+.refill-or { text-align: center; color: var(--muted); margin: -4px 0; }
+.refill-new { font-size: 18px; font-weight: 700; color: var(--ok); margin: 0; min-height: 1.4em; }
+
+/* Blood pressure & heart rate */
+.bp-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.bp-input { font-size: 30px !important; font-weight: 800; text-align: center; max-width: 120px; min-height: 60px !important; }
+.bp-slash { font-size: 34px; font-weight: 700; color: var(--muted); }
+.vitals-table td:first-child { width: auto; white-space: nowrap; }
+/* One shade per day, alternating, so each day's readings stand out as a group */
+.vitals-table tr.day-alt td { background: color-mix(in srgb, var(--accent) 17%, var(--card)); }
+.vitals-table tr.day-start td { border-top: 2px solid var(--line); }
+.vitals-table tr td { border-bottom-color: color-mix(in srgb, var(--line) 50%, transparent); }
+.temp-table { margin-top: 10px; }
+.temp-table td:last-child { font-size: 14px; white-space: normal; }
+.vitals-table .same-day { padding-left: 1.2em; color: var(--muted); }
+.vitals-table td:first-child { border-radius: 0; }
+@media print { .vitals-table tr.day-alt td { background: #eef3f2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+.tile.wide-end { min-height: 0; }
+
+/* Weight: kg / lb switch beside the number */
+.weight-unit { width: auto; min-width: 110px; }
+
+/* Pull down to refresh */
+body { overscroll-behavior-y: contain; }
+.pull { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 60; display: flex; align-items: center; gap: 8px;
+  padding: 8px 16px; border-radius: 999px; background: var(--card); color: var(--ink); box-shadow: var(--shadow); border: 1px solid var(--line);
+  font-size: 15px; font-weight: 600; opacity: 0; pointer-events: none; transform: translate(-50%, -60px); transition: transform .2s, opacity .2s; }
+.pull.dragging { transition: none; }
+.pull-icon { display: inline-block; font-size: 18px; }
+.pull.busy .pull-icon { animation: pull-spin .8s linear infinite; }
+@keyframes pull-spin { to { transform: rotate(360deg); } }
+@media print { .pull { display: none; } }
+
+/* Today's doses in colour-coded groups: morning, lunch, supper, bedtime */
+.dose-periods { display: flex; flex-direction: column; gap: 14px; }
+.dose-period { --per: var(--series-4); border-radius: var(--radius); border: 2px solid var(--per);
+  background: color-mix(in srgb, var(--per) 14%, var(--card)); overflow: hidden; }
+.dose-period.p-lunch { --per: var(--series-3); }
+.dose-period.p-supper { --per: var(--series-2); }
+.dose-period.p-bedtime { --per: var(--series-7); }
+.period-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px;
+  background: color-mix(in srgb, var(--per) 75%, #000); color: #fff; }
+.period-name { display: flex; align-items: center; gap: 8px; font-size: 19px; font-weight: 800; letter-spacing: .01em; }
+.period-count { font-size: 15px; font-weight: 700; background: rgba(0, 0, 0, .18); padding: 3px 10px; border-radius: 999px; }
+.dose-period > .list { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.dose-period .row { border-bottom-color: color-mix(in srgb, var(--per) 30%, var(--line)); }
+.dose-period .row-time { color: var(--ink); }
+.dose-period .pack-items { background: color-mix(in srgb, var(--per) 8%, var(--card)); }
+@media print {
+  .dose-period { background: none; break-inside: avoid; }
+  .period-head { color: #000; background: none; border-bottom: 2px solid var(--per); }
+}
+
+/* Treatment cycles and breaks */
+.break-card { display: flex; flex-direction: column; gap: 6px; border-left: 5px solid var(--series-7); }
+.break-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; }
+.break-name { font-weight: 700; }
+.cycle-fields { display: flex; flex-direction: column; gap: 12px; }
+.cycle-preview { margin: 0; font-weight: 700; color: var(--accent); min-height: 1.3em; }
+.break-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.cycle-fields + .label, .cycle-fields[hidden] + .label { margin-top: 8px; }
+
+/* Medicine calendar: days to take it, break days, doses taken */
+.med-cal { padding: 10px; }
+.mcal-day { height: 48px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  font-size: 16px; font-variant-numeric: tabular-nums; border: 2px solid transparent; }
+.mcal-day.take { background: color-mix(in srgb, var(--series-3) 22%, var(--card)); }
+.mcal-day.off { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--series-7) 26%, var(--card)) 0 6px, color-mix(in srgb, var(--series-7) 12%, var(--card)) 6px 12px); }
+.mcal-day.past { opacity: .7; }
+.mcal-day.today { border-color: var(--ink); opacity: 1; }
+.mcal-day.today .cal-num { font-weight: 800; }
+.mcal-mark { font-size: 11px; font-weight: 800; line-height: 1; height: 11px; color: var(--series-3); }
+.mcal-day.off .mcal-mark { color: var(--series-7); text-transform: uppercase; font-size: 10px; }
+.mcal-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 14px; color: var(--muted); }
+.mcal-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.mcal-legend b { color: var(--series-3); }
+.mcal-key { width: 16px; height: 16px; border-radius: 4px; display: inline-block; }
+.mcal-key.take { background: color-mix(in srgb, var(--series-3) 35%, var(--card)); }
+.mcal-key.off { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--series-7) 45%, var(--card)) 0 3px, color-mix(in srgb, var(--series-7) 15%, var(--card)) 3px 6px); }
+.mcal-note { margin: 8px 2px 0; font-weight: 600; }
+.mcal-note:empty { display: none; }
+.cal-preview .med-cal { box-shadow: none; }
+
+/* Log a dose: the same drug as a regular and a breakthrough medicine, clearly told apart */
+.pick-tag { display: block; margin-top: 3px; font-size: 14px; font-weight: 700; color: var(--muted); }
+.med-pick.twin-prn { border: 2px solid var(--grp); font-weight: 800; background: color-mix(in srgb, var(--grp) 16%, var(--card)); }
+.med-pick.twin-prn .pick-tag, .pick-tag.prn { color: var(--grp, var(--series-1)); }
+.pick-tag.prn { --grp: var(--series-1); }
+.chosen-name { display: flex; flex-direction: column; }
+.twin-warn { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: 6px 0 0; }
+.twin-warn[hidden] { display: none; }
+.med-group.premed { --grp: var(--series-5); }
+
+/* Chemo day on Today: premeds timed from the appointment and the drugs given at the clinic */
+.dose-period.p-chemo { --per: var(--series-5); }
+.chemo-part > .list { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.chemo-sub { display: flex; align-items: center; gap: 8px; padding: 8px 14px; font-size: 14px; font-weight: 800; letter-spacing: .02em; }
+.chemo-part.mine { --mine: var(--series-7); background: color-mix(in srgb, var(--mine) 22%, var(--card)); border-left: 6px solid var(--mine); }
+.chemo-part.mine .chemo-sub { color: color-mix(in srgb, var(--mine) 70%, var(--ink)); }
+.chemo-part.mine .row { border-bottom-color: color-mix(in srgb, var(--mine) 30%, var(--line)); }
+.chemo-part.clinic { border-top: 2px dashed color-mix(in srgb, var(--per) 50%, var(--line)); }
+.chemo-part.clinic .chemo-sub { color: var(--muted); }
+.chemo-appt { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px 0; font-weight: 700; }
+.chemo-empty { margin: 0; padding: 12px 14px; color: var(--muted); }
+.chemo-when { margin-top: -4px; }
+.chemo-option { display: flex; flex-direction: column; gap: 10px; }
+.chemo-option[hidden] { display: none; }
+
+/* New medicine: spelling check against the drug databases */
+.spell-box { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin: -4px 0 0; }
+.spell-box[hidden] { display: none; }
+.stop-med { display: flex; flex-direction: column; gap: 6px; }
+
+/* Deleted medicines: out of the way at the bottom of the Meds list */
+.removed-meds { margin-top: 18px; }
+.removed-meds > summary { cursor: pointer; font-weight: 700; color: var(--muted); padding: 8px 4px; }
+.removed-meds .list { margin-top: 6px; opacity: .75; }
+
+/* SOS: one big red button at the top of Today, and a red banner on the other phones while it waits for an answer */
+.sos-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #c62828; color: #fff; text-decoration: none;
+  border-radius: 18px; padding: 20px 16px; margin: 4px 0 14px; box-shadow: 0 4px 14px rgb(0 0 0 / .18); text-align: center; }
+.sos-btn:active { transform: scale(.98); }
+.sos-main { font-size: 26px; font-weight: 800; }
+.sos-sub { font-size: 15px; opacity: .92; }
+.sos-banner { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; background: #c62828; color: #fff; border: 0;
+  border-radius: 14px; padding: 14px 16px; margin: 4px 0 14px; font: inherit; cursor: pointer; }
+.sos-banner span { font-size: 15px; opacity: .92; }
+.sos-status { font-size: 20px; font-weight: 700; line-height: 1.35; }
+.sos-status.ok { color: var(--accent); }
+.sos-ack { font-size: 19px; padding: 16px; }
+.sos-screen .btn.danger-fill { background: #c62828; }
+@media print { .sos-btn, .sos-banner { display: none !important; } }

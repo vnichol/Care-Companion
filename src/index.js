@@ -1,5 +1,5 @@
 import { sendPush, b64u } from './webpush.js';
-import { localParts, addDays, wallMs, fmtTime, fmtDate, medOnDate } from './time.js';
+import { localParts, addDays, wallMs, fmtTime, fmtDate, medOnDate, doseTimes } from './time.js';
 import { calendarToken, buildCalendar } from './calendar.js';
 
 const MIN = 60e3;
@@ -114,6 +114,47 @@ const isTime = (v) => /^([01]\d|2[0-3]):[0-5]\d$/.test(v || '');
 const num = (v) => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v));
 const validTz = (tz) => { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch { return false; } };
 
+// ---------- drug name check ----------
+
+// Words that aren't part of a drug's name: strengths, forms, routes and our own labels.
+const NOT_NAME = /\b(\d+(\.\d+)?\s*(mg|mcg|g|ml|iu|units?|%)?|mg|mcg|ml|iu|hcl|ec|cr|sr|xl|er|ds|odt|sub\s?q|subq|sc|iv|po|oral|tabs?|tablets?|caps?|capsules?|pills?|injection|inj|cream|gel|ointment|solution|powder|liquid|syrup|drops|patch|spray|fastab|premed|at clinic|breakthrough|breakout|add on|the|for)\b/gi;
+const nameCore = (s) => s.toLowerCase().replace(NOT_NAME, ' ').replace(/[^a-z\s-]/g, ' ').replace(/\s+/g, ' ').trim();
+
+async function getJson(u) {
+  try {
+    const r = await fetch(u, { signal: AbortSignal.timeout(6000), headers: { accept: 'application/json' } });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+
+// { known: true } if NIH RxNorm or Health Canada knows the name; otherwise { known: false, suggestions }.
+// known is null when neither database could be reached, so the app doesn't nag.
+async function drugCheck(name) {
+  const parts = [...new Set([name.replace(/\(.*?\)/g, ' '), ...[...name.matchAll(/\((.*?)\)/g)].map((m) => m[1]), ...name.split('/')]
+    .map(nameCore).filter((p) => p.length >= 3))];
+  if (!parts.length) return { known: null };
+  const suggestions = new Set();
+  let reached = false;
+  for (const p of parts) {
+    const spell = await getJson(`https://rxnav.nlm.nih.gov/REST/spellingsuggestions.json?name=${encodeURIComponent(p)}`);
+    const list = spell?.suggestionGroup?.suggestionList?.suggestion || [];
+    if (spell) reached = true;
+    if (list.some((x) => x.toLowerCase() === p)) return { known: true };
+    const brands = await getJson(`https://health-products.canada.ca/api/drug/drugproduct/?brandname=${encodeURIComponent(p)}&lang=en&type=json`);
+    if (Array.isArray(brands)) {
+      reached = true;
+      const whole = (b) => { const n = b.brand_name.toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim(); return n === p || n.startsWith(`${p} `); };
+      if (brands.some(whole)) return { known: true };
+    }
+    list.forEach((x) => suggestions.add(x));
+    if (p.includes(' ')) {
+      const joined = await getJson(`https://rxnav.nlm.nih.gov/REST/spellingsuggestions.json?name=${encodeURIComponent(p.replace(/\s+/g, ''))}`);
+      (joined?.suggestionGroup?.suggestionList?.suggestion || []).forEach((x) => suggestions.add(x));
+    }
+  }
+  return reached ? { known: false, suggestions: [...suggestions].slice(0, 3) } : { known: null };
+}
+
 // ---------- API ----------
 
 async function route(request, env, url, ctx) {
@@ -124,6 +165,33 @@ async function route(request, env, url, ctx) {
   switch (`${request.method} ${resource}`) {
     case 'GET state':
       return json(await loadState(env));
+
+    // Move a cycle to a new day 1 ("today is day 5", or start again after a delay). Only the cycle fields change; logged doses are untouched.
+    case 'POST medcycle': {
+      const med = await db.prepare('SELECT id, cycle_on, cycle_off FROM meds WHERE id = ?').bind(Number(body.id)).first();
+      if (!med) throw new BadRequest('That medication is gone. Refresh and try again.');
+      if (!(med.cycle_on > 0 && med.cycle_off > 0)) throw new BadRequest('This medication has no repeating cycle. Set one with Edit.');
+      if (!isDate(body.cycle_start)) throw new BadRequest('Pick day 1 of the cycle.');
+      const withBreak = 'break_from' in body;
+      const bFrom = isDate(body.break_from) ? body.break_from : null, bTo = isDate(body.break_to) ? body.break_to : null;
+      if (withBreak && ((bFrom == null) !== (bTo == null) || (bFrom && bTo < bFrom))) throw new BadRequest('Check the break dates.');
+      const sets = ['cycle_start = ?'], vals = [body.cycle_start];
+      if ('cycle_on' in body) {
+        const on = Math.round(Number(body.cycle_on)), off = Math.round(Number(body.cycle_off));
+        if (!(on >= 1 && on <= 180 && off >= 1 && off <= 180)) throw new BadRequest('Check the days on and off.');
+        sets.push('cycle_on = ?', 'cycle_off = ?'); vals.push(on, off);
+      }
+      if (withBreak) { sets.push('break_from = ?', 'break_to = ?'); vals.push(bFrom, bTo); }
+      if ('end_date' in body) { sets.push('end_date = ?'); vals.push(isDate(body.end_date) ? body.end_date : null); }
+      else if (body.clear_end) sets.push('end_date = NULL');
+      if (isDate(body.start_date)) { sets.push('start_date = ?'); vals.push(body.start_date); }
+      await db.prepare(`UPDATE meds SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, med.id).run();
+      return json({ ok: true });
+    }
+
+    // Spelling check for a new medicine name. Only the name is sent, nothing about the person.
+    case 'GET drugcheck':
+      return json(await drugCheck(text(url.searchParams.get('name'), 100)));
 
     case 'POST settings': {
       const put = (key, value) => db.prepare(`INSERT INTO settings(key, value) VALUES(?, ?)
@@ -167,6 +235,12 @@ async function route(request, env, url, ctx) {
         if (!(f >= 99 && f <= 103)) throw new BadRequest('Pick a fever level between 99 and 103 °F.');
         await put('fever_f', String(f));
       }
+      if (body.sos !== undefined) {
+        const s = body.sos || {};
+        const phone = text(s.phone, 30), back = text(s.back, 30);
+        if ((phone && !/\d{3}/.test(phone)) || (back && !/\d{3}/.test(back))) throw new BadRequest('Check the phone number.');
+        await put('sos', JSON.stringify({ name: text(s.name, 40), phone, back, location: !!s.location }));
+      }
       if (body.visit_questions !== undefined) {
         const qs = (body.visit_questions || []).map((q) => ({ text: text(q?.text, 300), done: !!q?.done })).filter((q) => q.text).slice(0, 50);
         await put('visit_questions', JSON.stringify(qs));
@@ -197,6 +271,38 @@ async function route(request, env, url, ctx) {
       }
       return json({ ok: true, temp_f: f, fever });
     }
+    case 'POST vitals': {
+      const int = (v) => (v === '' || v == null ? null : Math.round(Number(v)));
+      const sys = int(body.systolic), dia = int(body.diastolic), pulse = int(body.pulse), spo2 = int(body.spo2);
+      if ((sys == null) !== (dia == null)) throw new BadRequest('Enter both blood pressure numbers, like 120 / 80.');
+      if (sys != null && !(sys >= 50 && sys <= 300 && dia >= 20 && dia <= 200 && sys > dia)) throw new BadRequest('Check the blood pressure: the top number is the bigger one, like 120 / 80.');
+      if (pulse != null && !(pulse >= 20 && pulse <= 250)) throw new BadRequest('Enter a heart rate between 20 and 250.');
+      if (spo2 != null && !(spo2 >= 50 && spo2 <= 100)) throw new BadRequest('Enter an oxygen level between 50 and 100%.');
+      if (sys == null && pulse == null && spo2 == null) throw new BadRequest('Enter at least one reading.');
+      const now = localParts(new Date(), (await getTz(env)) || 'UTC');
+      const vDate = isDate(body.date) ? body.date : now.date;
+      await db.prepare('INSERT INTO vitals(date, time, systolic, diastolic, pulse, spo2, note, created_at, created_by) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(vDate, isTime(body.time) ? body.time : now.time, sys, dia, pulse, spo2,
+          text(body.note, 500), new Date().toISOString(), text(body.by, 40)).run();
+      if (sys != null) ctx.waitUntil(bpHoldAlert(env, vDate));
+      return json({ ok: true });
+    }
+    case 'POST weight': {
+      let kg = Number(body.weight);
+      if (body.unit === 'lb') kg = kg / 2.20462;
+      if (!(kg >= 20 && kg <= 300)) throw new BadRequest('Enter a weight in kg or lb.');
+      const now = localParts(new Date(), (await getTz(env)) || 'UTC');
+      await db.prepare('INSERT INTO weights(date, time, kg, note, created_at, created_by) VALUES(?, ?, ?, ?, ?, ?)')
+        .bind(isDate(body.date) ? body.date : now.date, isTime(body.time) ? body.time : now.time, Math.round(kg * 100) / 100,
+          text(body.note, 500), new Date().toISOString(), text(body.by, 40)).run();
+      return json({ ok: true });
+    }
+    case 'DELETE weight':
+      await db.prepare('DELETE FROM weights WHERE id = ?').bind(Number(id)).run();
+      return json({ ok: true });
+    case 'DELETE vitals':
+      await db.prepare('DELETE FROM vitals WHERE id = ?').bind(Number(id)).run();
+      return json({ ok: true });
     case 'DELETE temp':
       await db.prepare('DELETE FROM temps WHERE id = ?').bind(Number(id)).run();
       return json({ ok: true });
@@ -254,6 +360,7 @@ async function route(request, env, url, ctx) {
         VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)`)
         .bind(at.date, at.time, name, severity, text(body.area, 60), text(body.note, 500), started.toISOString(),
           ended ? ended.toISOString() : null, text(body.by, 40)).run();
+      if (DIZZY.test(name)) ctx.waitUntil(bpHoldAlert(env, at.date));
       return json({ ok: true });
     }
     case 'POST stop': {
@@ -268,23 +375,37 @@ async function route(request, env, url, ctx) {
     case 'POST checkin': {
       const s = body.symptoms || {};
       const symptoms = {};
-      for (const k of ['fatigue', 'numbness', 'nausea', 'breath']) {
+      for (const k of ['fatigue', 'numbness', 'nausea', 'breath', 'dizzy']) {
         if ([0, 1, 2, 3, 4].includes(s[k])) symptoms[k] = s[k];
       }
+      // Last night's sleep, 0 (terrible) to 10 (great), from the morning check-in.
+      if (Number.isInteger(s.sleep_score) && s.sleep_score >= 0 && s.sleep_score <= 10) symptoms.sleep_score = s.sleep_score;
       for (const [k, allowed] of Object.entries(CHECKIN_CHOICES)) {
         if (allowed.includes(s[k])) symptoms[k] = s[k];
       }
       const areas = (body.areas || []).map((a) => text(a, 30)).filter(Boolean).slice(0, 12);
       const flags = (body.flags || []).filter((f) => WARNING_FLAGS.includes(f));
       const now = localParts(new Date(), (await getTz(env)) || 'UTC');
-      await db.prepare('INSERT INTO checkins(date, time, symptoms, areas, flags, note, created_at, created_by) VALUES(?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(isDate(body.date) ? body.date : now.date, isTime(body.time) ? body.time : now.time,
-          JSON.stringify(symptoms), JSON.stringify(areas), JSON.stringify(flags), text(body.note, 1000),
-          new Date().toISOString(), text(body.by, 40)).run();
-      if (flags.length) {
+      // Updating today's check-in changes it in place, so a corrected answer replaces the old one in the report.
+      // Warning signs already reported are kept, and only new ones alert caregivers.
+      const old = body.id ? await db.prepare('SELECT flags, time FROM checkins WHERE id = ?').bind(Number(body.id)).first() : null;
+      const oldFlags = old ? JSON.parse(old.flags) : [];
+      const newFlags = flags.filter((f) => !oldFlags.includes(f));
+      if (old) {
+        await db.prepare('UPDATE checkins SET time = ?, symptoms = ?, areas = ?, flags = ?, note = ?, created_by = ? WHERE id = ?')
+          .bind(isTime(body.time) ? body.time : old.time, JSON.stringify(symptoms), JSON.stringify(areas), JSON.stringify([...oldFlags, ...newFlags]),
+            text(body.note, 1000), text(body.by, 40), Number(body.id)).run();
+      } else {
+        await db.prepare('INSERT INTO checkins(date, time, symptoms, areas, flags, note, created_at, created_by) VALUES(?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(isDate(body.date) ? body.date : now.date, isTime(body.time) ? body.time : now.time,
+            JSON.stringify(symptoms), JSON.stringify(areas), JSON.stringify(flags), text(body.note, 1000),
+            new Date().toISOString(), text(body.by, 40)).run();
+      }
+      if (symptoms.dizzy >= 1) ctx.waitUntil(bpHoldAlert(env, isDate(body.date) ? body.date : now.date));
+      if (newFlags.length) {
         ctx.waitUntil(alertCaregivers(env, {
           title: '⚠️ Warning sign reported',
-          body: `${text(body.by, 40) || 'Someone'} reported: ${flags.join('; ')}. Call the care team now.`,
+          body: `${text(body.by, 40) || 'Someone'} reported: ${newFlags.join('; ')}. Call the care team now.`,
           tag: 'warning', url: '/',
         }));
       }
@@ -337,6 +458,13 @@ async function route(request, env, url, ctx) {
     case 'POST meds':
       await saveMed(db, body);
       return json({ ok: true });
+    // After a refill: the new amount on hand.
+    case 'POST refill': {
+      const left = num(body.pills_left);
+      if (left == null || left < 0 || left > 100000) throw new BadRequest('Enter how many are on hand now.');
+      await db.prepare('UPDATE meds SET pills_left = ? WHERE id = ?').bind(left, Number(id)).run();
+      return json({ ok: true });
+    }
     case 'POST import': {
       // All rows are checked first, then written together: a bad row means nothing is imported.
       const rows = Array.isArray(body.meds) ? body.meds.slice(0, 200) : [];
@@ -344,12 +472,17 @@ async function route(request, env, url, ctx) {
       await db.batch(rows.map((m) => medStatement(db, m)));
       return json({ ok: true, count: rows.length });
     }
-    case 'DELETE meds':
-      await db.batch([
-        db.prepare('DELETE FROM meds WHERE id = ?').bind(Number(id)),
-        db.prepare('DELETE FROM dose_log WHERE med_id = ?').bind(Number(id)),
-      ]);
-      return json({ ok: true });
+    // Logged doses are never deleted. A medicine that has any is taken off the lists instead
+    // (status "removed"), so its doses stay in the history and the report; one with none is deleted.
+    case 'DELETE meds': {
+      const used = await db.prepare('SELECT COUNT(*) AS n FROM dose_log WHERE med_id = ?').bind(Number(id)).first();
+      if (used?.n) {
+        await db.prepare("UPDATE meds SET status = 'removed', active = 0 WHERE id = ?").bind(Number(id)).run();
+        return json({ ok: true, kept: used.n });
+      }
+      await db.prepare('DELETE FROM meds WHERE id = ? AND NOT EXISTS (SELECT 1 FROM dose_log WHERE med_id = ?)').bind(Number(id), Number(id)).run();
+      return json({ ok: true, kept: 0 });
+    }
 
     case 'POST appts':
       await saveAppt(db, body);
@@ -387,15 +520,48 @@ async function route(request, env, url, ctx) {
       await db.prepare('DELETE FROM journal WHERE id = ?').bind(Number(id)).run();
       return json({ ok: true });
 
+    // ---------- SOS ----------
+    case 'POST sos': {
+      const test = body.test ? 1 : 0;
+      // Pressed again while the last one is still waiting: alert again now, same SOS.
+      let row = await db.prepare(`SELECT id FROM sos WHERE ended_at IS NULL AND acked_at IS NULL AND test = ?
+        AND started_at >= datetime('now', '-60 minutes') ORDER BY id DESC LIMIT 1`).bind(test).first();
+      if (row) await db.prepare('UPDATE sos SET last_sent_at = NULL WHERE id = ?').bind(row.id).run();
+      else row = { id: (await db.prepare('INSERT INTO sos(by, test) VALUES(?, ?)').bind(text(body.by, 40), test).run()).meta.last_row_id };
+      const sent = await sosAlert(env, row.id);
+      return json({ ok: true, id: row.id, sent });
+    }
+    case 'POST sosloc': {
+      const lat = Number(body.lat), lon = Number(body.lon), acc = Number(body.accuracy);
+      if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new BadRequest('Bad location.');
+      await db.prepare('UPDATE sos SET lat = ?, lon = ?, accuracy = ? WHERE id = ?')
+        .bind(lat, lon, Number.isFinite(acc) ? Math.round(acc) : null, Number(body.id)).run();
+      return json({ ok: true });
+    }
+    case 'POST sosack':
+      await db.prepare(`UPDATE sos SET acked_at = datetime('now'), acked_by = ? WHERE id = ? AND acked_at IS NULL`).bind(text(body.by, 40), Number(body.id)).run();
+      return json({ ok: true });
+    case 'POST sosend': {
+      const row = await getSos(db, Number(body.id));
+      if (!row) throw new BadRequest('That SOS is gone.');
+      await db.prepare(`UPDATE sos SET ended_at = datetime('now') WHERE id = ? AND ended_at IS NULL`).bind(row.id).run();
+      if (!row.acked_at && !row.ended_at) {
+        await pushSos(env, { title: `✓ ${row.by || 'They'} pressed “I’m OK”`, body: `The ${row.test ? 'practice ' : ''}SOS is cancelled.`, tag: `sos-${row.id}-ok`, url: '/' });
+      }
+      return json({ ok: true });
+    }
+    case 'GET sos':
+      return json({ sos: await getSos(db, Number(url.searchParams.get('id')) || null) });
+
     case 'POST subscribe': {
       const s = body.subscription || {};
       if (!/^https:\/\//.test(s.endpoint || '') || !s.keys?.p256dh || !s.keys?.auth) throw new BadRequest('Invalid subscription.');
-      await db.prepare(`INSERT INTO subscriptions(endpoint, p256dh, auth, label, meds, appts, missed, pain)
-        VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+      await db.prepare(`INSERT INTO subscriptions(endpoint, p256dh, auth, label, meds, appts, missed, pain, sos)
+        VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, label = excluded.label,
-          meds = excluded.meds, appts = excluded.appts, missed = excluded.missed, pain = excluded.pain`)
+          meds = excluded.meds, appts = excluded.appts, missed = excluded.missed, pain = excluded.pain, sos = excluded.sos`)
         .bind(s.endpoint, s.keys.p256dh, s.keys.auth, text(body.label, 60),
-          body.meds === false ? 0 : 1, body.appts === false ? 0 : 1, body.missed ? 1 : 0, body.pain ? 1 : 0).run();
+          body.meds === false ? 0 : 1, body.appts === false ? 0 : 1, body.missed ? 1 : 0, body.pain ? 1 : 0, body.sos ? 1 : 0).run();
       return json({ ok: true });
     }
     case 'POST unsubscribe':
@@ -432,10 +598,76 @@ const WARNING_FLAGS = [
   'Confusion or extreme drowsiness',
 ];
 
+// A blood pressure medicine with a hold rule: the day's latest top number under its limit, together with
+// dizziness or lightheadedness that day (check-in or a logged symptom). Caregivers are told once a day.
+const DIZZY = /dizz|light.?head/i;
+async function bpHoldAlert(env, date) {
+  const db = env.DB;
+  const meds = (await db.prepare("SELECT name, bp_hold_below FROM meds WHERE bp_hold_below IS NOT NULL AND active = 1 AND status != 'removed'").all()).results;
+  if (!meds.length) return;
+  const bp = await db.prepare('SELECT systolic, diastolic FROM vitals WHERE date = ? AND systolic IS NOT NULL ORDER BY time DESC, id DESC LIMIT 1').bind(date).first();
+  const hit = bp ? meds.filter((m) => bp.systolic < m.bp_hold_below) : [];
+  if (!hit.length) return;
+  const checkins = (await db.prepare('SELECT symptoms FROM checkins WHERE date = ?').bind(date).all()).results;
+  const episodes = (await db.prepare('SELECT name FROM episodes WHERE date = ?').bind(date).all()).results;
+  if (!checkins.some((c) => (JSON.parse(c.symptoms).dizzy || 0) >= 1) && !episodes.some((e) => DIZZY.test(e.name))) return;
+  const key = `bp_alert:${date}`;
+  if (await db.prepare('SELECT 1 FROM settings WHERE key = ?').bind(key).first()) return;
+  await db.prepare('INSERT INTO settings(key, value) VALUES(?, ?)').bind(key, `${bp.systolic}/${bp.diastolic}`).run();
+  await alertCaregivers(env, {
+    title: '⚠️ Low blood pressure with dizziness',
+    body: `BP ${bp.systolic}/${bp.diastolic} and dizzy or lightheaded. Hold ${hit.map((m) => m.name).join(' and ')} and call the care team.`,
+    tag: 'bp', url: '/',
+  });
+}
+
 // Urgent pushes go to phones that asked for "tell me if…" alerts (the caregiver setting).
 async function alertCaregivers(env, message) {
   const subs = (await env.DB.prepare('SELECT * FROM subscriptions WHERE missed = 1').all()).results;
   await Promise.allSettled(subs.map((s) => sendPush(s, message, env)));
+}
+
+// ---------- SOS ----------
+// One SOS by id, or the latest one from the last 2 hours. Times are sent as ISO so each phone shows its own time.
+async function getSos(db, id) {
+  const row = id ? await db.prepare('SELECT * FROM sos WHERE id = ?').bind(id).first()
+    : await db.prepare("SELECT * FROM sos WHERE started_at >= datetime('now', '-2 hours') ORDER BY id DESC LIMIT 1").first();
+  if (!row) return null;
+  const iso = (t) => (t ? `${t.replace(' ', 'T')}Z` : null);
+  return { ...row, started_at: iso(row.started_at), acked_at: iso(row.acked_at), ended_at: iso(row.ended_at), last_sent_at: iso(row.last_sent_at) };
+}
+// SOS alerts go to phones with "SOS alerts" on. If no phone has it on, phones with caregiver alerts get them, so an SOS never goes nowhere.
+async function pushSos(env, message) {
+  const db = env.DB;
+  let subs = (await db.prepare('SELECT * FROM subscriptions WHERE sos = 1').all()).results;
+  if (!subs.length) subs = (await db.prepare('SELECT * FROM subscriptions WHERE missed = 1').all()).results;
+  let ok = 0;
+  const gone = [];
+  await Promise.allSettled(subs.map(async (s) => {
+    const status = await sendPush(s, message, env);
+    if (status >= 200 && status < 300) ok++;
+    else if (status === 404 || status === 410) gone.push(s.endpoint);
+  }));
+  if (gone.length) await db.batch(gone.map((e) => db.prepare('DELETE FROM subscriptions WHERE endpoint = ?').bind(e)));
+  return ok;
+}
+// Sends (or sends again) the alert for one SOS, at most once every 50 seconds, until someone taps "I'm on it"
+// or it's cancelled. A real one keeps going for an hour; a practice one stops after 3.
+async function sosAlert(env, id) {
+  const db = env.DB;
+  const claim = await db.prepare(`UPDATE sos SET alerts = alerts + 1, last_sent_at = datetime('now')
+    WHERE id = ? AND acked_at IS NULL AND ended_at IS NULL AND (last_sent_at IS NULL OR last_sent_at <= datetime('now', '-50 seconds'))
+      AND alerts < CASE WHEN test = 1 THEN 3 ELSE 60 END`).bind(id).run();
+  if (claim.meta.changes !== 1) return 0;
+  const row = await getSos(db, id);
+  const at = fmtTime(localParts(new Date(row.started_at), (await getTz(env)) || 'UTC').time);
+  const who = row.by || 'Someone';
+  const mins = Math.round((Date.now() - Date.parse(row.started_at)) / 60e3);
+  return pushSos(env, {
+    title: row.test ? `🧪 Practice SOS from ${who}` : `🆘 ${who} pressed SOS`,
+    body: `${row.alerts > 1 ? `Still waiting: pressed ${mins} min ago (${at}).` : `At ${at}.`} Open Care and tap “I’m on it” to stop these alerts.${row.lat != null ? ' Location attached.' : ''}`,
+    tag: `sos-${id}-${row.alerts}`, url: `/?sos=${id}`, urgent: true,
+  });
 }
 
 async function getTz(env) {
@@ -443,26 +675,42 @@ async function getTz(env) {
   return row?.value || null;
 }
 
+// One check-in per part of the day (morning, afternoon, evening): the latest answers count (older copies came from updates before they were edited in place),
+// but any warning sign reported that day is kept.
+const checkinPart = (time) => (time < '12:00' ? 'morning' : time < '17:00' ? 'afternoon' : 'evening');
+function oneCheckinADay(list) {
+  const byDay = new Map();
+  for (const c of list) {
+    const key = `${c.date} ${checkinPart(c.time)}`;
+    const prev = byDay.get(key);
+    byDay.set(key, prev ? { ...c, flags: [...new Set([...prev.flags, ...c.flags])] } : c);
+  }
+  return [...byDay.values()];
+}
+
 async function loadState(env) {
   const db = env.DB;
   const tz = await getTz(env);
   const today = localParts(new Date(), tz || 'UTC').date;
   const since = addDays(today, -60);
-  const [meds, appts, logs, journal, subs, pain, water, waterSettings, exercise, temps, checkins, episodes, contacts, bowel] = await db.batch([
+  const [meds, appts, logs, journal, subs, pain, water, waterSettings, exercise, temps, checkins, episodes, contacts, bowel, vitals, weights] = await db.batch([
     db.prepare('SELECT * FROM meds ORDER BY active DESC, name COLLATE NOCASE'),
     db.prepare('SELECT * FROM appts ORDER BY at'),
     db.prepare('SELECT * FROM dose_log WHERE date >= ? ORDER BY date, time').bind(since),
     db.prepare('SELECT * FROM journal WHERE date >= ? ORDER BY created_at DESC').bind(since),
-    db.prepare('SELECT endpoint, label, meds, appts, missed, pain FROM subscriptions ORDER BY created_at'),
+    db.prepare('SELECT endpoint, label, meds, appts, missed, pain, sos FROM subscriptions ORDER BY created_at'),
     db.prepare('SELECT * FROM pain WHERE date >= ? ORDER BY date, time').bind(since),
     db.prepare('SELECT * FROM water WHERE date >= ? ORDER BY date, time').bind(since),
-    db.prepare("SELECT key, value FROM settings WHERE key IN ('water_containers', 'water_goal', 'exercise_goal', 'care_team', 'fever_f', 'visit_questions', 'temp_unit', 'patient_name')"),
+    db.prepare("SELECT key, value FROM settings WHERE key IN ('water_containers', 'water_goal', 'exercise_goal', 'care_team', 'fever_f', 'visit_questions', 'temp_unit', 'sos', 'patient_name')"),
     db.prepare('SELECT * FROM exercise WHERE date >= ? ORDER BY date, time').bind(since),
     db.prepare('SELECT * FROM temps WHERE date >= ? ORDER BY date, time').bind(since),
     db.prepare('SELECT * FROM checkins WHERE date >= ? ORDER BY date, time').bind(since),
     db.prepare('SELECT * FROM episodes WHERE date >= ? OR ended_at IS NULL ORDER BY started_at').bind(since),
     db.prepare('SELECT * FROM contacts ORDER BY urgent DESC, name COLLATE NOCASE'),
     db.prepare('SELECT * FROM bowel WHERE date >= ? ORDER BY date, time').bind(since),
+    db.prepare('SELECT * FROM vitals WHERE date >= ? ORDER BY date, time').bind(since),
+    // Weight goes back further than the rest, so slow loss over months shows up.
+    db.prepare('SELECT * FROM weights WHERE date >= ? ORDER BY date, time').bind(addDays(today, -365)),
   ]);
   const setting = (key) => waterSettings.results.find((r) => r.key === key)?.value;
   return {
@@ -486,11 +734,15 @@ async function loadState(env) {
     episodes: episodes.results,
     contacts: contacts.results,
     bowel: bowel.results,
-    checkins: checkins.results.map((c) => ({ ...c, symptoms: JSON.parse(c.symptoms), areas: JSON.parse(c.areas), flags: JSON.parse(c.flags) })),
+    vitals: vitals.results,
+    weights: weights.results,
+    checkins: oneCheckinADay(checkins.results.map((c) => ({ ...c, symptoms: JSON.parse(c.symptoms), areas: JSON.parse(c.areas), flags: JSON.parse(c.flags) }))),
     careTeam: setting('care_team') ? JSON.parse(setting('care_team')) : { name: '', day: '', after: '' },
     feverF: setting('fever_f') ? Number(setting('fever_f')) : 100.4,
     tempUnit: setting('temp_unit') || 'C',
     questions: setting('visit_questions') ? JSON.parse(setting('visit_questions')) : [],
+    sosContact: setting('sos') ? JSON.parse(setting('sos')) : null,
+    sos: await getSos(db, null),
   };
 }
 
@@ -513,12 +765,23 @@ function medStatement(db, b) {
   const pairs = asNeeded ? [] : (b.times || []).map((t, i) => [t, text((b.slots || [])[i], 8).toUpperCase()])
     .filter(([t]) => isTime(t)).sort((x, y) => x[0].localeCompare(y[0]))
     .filter(([t], i, all) => i === 0 || all[i - 1][0] !== t);
-  if (!asNeeded && !pairs.length) throw new BadRequest(`Add at least one time for ${name}, or mark it "as needed".`);
+  // "Before chemo" medicines get their times from chemo appointments instead.
+  let chemoBefore = 'chemo_before' in b && b.chemo_before !== '' && b.chemo_before != null && !asNeeded ? Math.round(Number(b.chemo_before)) : null;
+  if (chemoBefore != null && !(chemoBefore >= 0 && chemoBefore <= 600)) chemoBefore = 60;
+  if (!asNeeded && !pairs.length && chemoBefore == null) throw new BadRequest(`Add at least one time for ${name}, or mark it "as needed".`);
   let days = [...new Set((b.days || []).map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort();
   if (days.length === 7) days = [];
   const interval = Math.max(0, Math.min(90, Math.round(Number(b.interval_days) || 0)));
   if (interval > 1 && !isDate(b.start_date)) throw new BadRequest(`${name}: pick a start date so “every ${interval} days” knows where to count from.`);
   const status = ['active', 'confirm', 'hold'].includes(b.status) ? b.status : 'active';
+  // Cycle and break fields are only changed when the form sends them (a CSV import leaves them alone).
+  const cycle = 'cycle_on' in b;
+  let cOn = Math.round(Number(b.cycle_on) || 0), cOff = Math.round(Number(b.cycle_off) || 0);
+  if (!(cOn >= 1 && cOn <= 180 && cOff >= 1 && cOff <= 180)) { cOn = 0; cOff = 0; }
+  if (cOn && !isDate(b.cycle_start)) throw new BadRequest(`${name}: pick day 1 of the cycle so Care knows where to count from.`);
+  const bFrom = isDate(b.break_from) ? b.break_from : null, bTo = isDate(b.break_to) ? b.break_to : null;
+  if (cycle && (bFrom == null) !== (bTo == null)) throw new BadRequest(`${name}: enter both the first and the last day of the break.`);
+  if (bFrom && bTo < bFrom) throw new BadRequest(`${name}: the last day of the break is before the first day.`);
   const vals = [
     name, text(b.dose, 100), text(b.instructions, 300), JSON.stringify(pairs.map((p) => p[0])), JSON.stringify(days), asNeeded,
     num(b.pills_left), num(b.pills_per_dose) ?? 1, num(b.refill_at),
@@ -526,9 +789,19 @@ function medStatement(db, b) {
     b.active === false || status === 'hold' ? 0 : 1, text(b.about, 1500), UNITS.includes(b.unit) ? b.unit : 'pill',
     text(b.ext_id, 60) || null, text(b.generic, 100), interval, JSON.stringify(pairs.map((p) => p[1])), status,
     text(b.notes, 1000), kind, num(b.prn_min_hours), num(b.prn_max_day),
+    ...(cycle ? [cOn, cOff, cOn ? b.cycle_start : null, bFrom, bTo] : []),
+    ...('chemo_before' in b ? [chemoBefore] : []),
+    ...('also_prn' in b ? [b.also_prn && !asNeeded ? 1 : 0] : []),
+    ...('take_rules' in b ? [JSON.stringify((Array.isArray(b.take_rules) ? b.take_rules : []).map((c) => text(c, 24)).filter((c) => /^[a-z_]+$/.test(c)).slice(0, 20))] : []),
+    ...('bp_hold_below' in b ? [Number(b.bp_hold_below) >= 60 && Number(b.bp_hold_below) <= 200 ? Math.round(Number(b.bp_hold_below)) : null] : []),
   ];
   const cols = 'name, dose, instructions, times, days, as_needed, pills_left, pills_per_dose, refill_at, start_date, end_date, active, about, unit, '
-    + 'ext_id, generic, interval_days, slots, status, notes, kind, prn_min_hours, prn_max_day';
+    + 'ext_id, generic, interval_days, slots, status, notes, kind, prn_min_hours, prn_max_day'
+    + (cycle ? ', cycle_on, cycle_off, cycle_start, break_from, break_to' : '')
+    + ('chemo_before' in b ? ', chemo_before' : '')
+    + ('also_prn' in b ? ', also_prn' : '')
+    + ('take_rules' in b ? ', take_rules' : '')
+    + ('bp_hold_below' in b ? ', bp_hold_below' : '');
   if (b.id) {
     const set = cols.split(', ').map((c) => `${c} = ?`).join(', ');
     return db.prepare(`UPDATE meds SET ${set} WHERE id = ?`).bind(...vals, Number(b.id));
@@ -610,6 +883,11 @@ export async function runReminders(env, now = new Date()) {
   const db = env.DB;
   const tz = await getTz(env);
   const subs = (await db.prepare('SELECT * FROM subscriptions').all()).results;
+  // SOS alerts repeat every minute until someone answers.
+  try {
+    const open = (await db.prepare("SELECT id FROM sos WHERE acked_at IS NULL AND ended_at IS NULL AND started_at >= datetime('now', '-65 minutes')").all()).results;
+    for (const s of open) await sosAlert(env, s.id);
+  } catch (e) { console.error('sos', e); }
   if (!tz || !subs.length) return;
 
   const L = localParts(now, tz);
@@ -626,10 +904,11 @@ export async function runReminders(env, now = new Date()) {
     const label = [med.name, med.dose].filter(Boolean).join(' ');
     if (!med.as_needed) {
       for (const date of [yesterday, L.date]) {
-        if (!medOnDate(med, date)) continue;
-        const slots = JSON.parse(med.slots || '[]');
-        for (const [i, t] of JSON.parse(med.times).entries()) {
+        const slots = med.chemo_before == null ? JSON.parse(med.slots || '[]') : [];
+        for (const [i, t] of doseTimes(med, date, apptsR.results).entries()) {
           if (logged.has(`${med.id}|${date}|${t}`)) continue;
+          // Premeds: once one is logged that day, no reminder even if the appointment time moved.
+          if (med.chemo_before != null && logsR.results.some((r) => r.med_id === med.id && r.date === date)) continue;
           const age = L.ms - wallMs(date, t);
           if (age >= 0 && age < 15 * MIN) {
             due.push({ key: `dose:${med.id}:${date}:${t}`, kind: 'meds', group: `dose:${date}:${t}:${slots[i] || ''}`, t, slot: slots[i] || '', short: med.name,
@@ -717,7 +996,7 @@ function buildMessage(group, items) {
     return { title: 'How is your pain right now?', body: 'Tap to rate it from 0 to 10.', tag: group, url: '/?pain=1' };
   }
   if (group.startsWith('refill:')) {
-    return { title: 'Refill reminder', body: first.line, tag: group, url: '/?tab=meds' };
+    return { title: 'Refill reminder', body: first.line, tag: group, url: `/?refill=${group.split(':')[1]}` };
   }
   const { appt, m } = first;
   const when = m >= 10080 ? 'in one week' : m >= 1440 ? 'tomorrow'
